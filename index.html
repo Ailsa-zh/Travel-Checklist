@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>旅行懶人包</title>
+<meta name="claude:search" content="一份旅行出發前的打包檢查清單，分成國內旅遊與國外旅遊兩種。內容有證件物品、生活用品、清潔衛生用品、其他物品和寶寶用品五大類，每類兩欄排列，可在手機上逐項打勾，並能新增自訂項目與一鍵重置。電腦瀏覽器列印時會排成 A4 紙本版。也可稱為旅行行李清單、親子旅遊打包表。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: five category cards in one column; inside each card the items run in two columns to keep the page short; sticky progress strip; print becomes a compact A4 sheet. */
+:root{
+  --bg:#f2f6f5;
+  --surface:#ffffff;
+  --ink:#1b2a2c;
+  --muted:#58696c;
+  --line:#d8e3e1;
+  --box:#8fa8a6;
+  --accent:#17766f;
+  --on-accent:#ffffff;
+  --baby:#c4622d;
+  --warn:#c4271b;
+  --cold-bg:#dcecfa;
+  --cold-ink:#1d4f7a;
+  --done:#8aa0a2;
+  --font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1819; --surface:#172325; --ink:#e6f0ee; --muted:#9bb1b2; --line:#2a3b3d; --box:#6b8789;
+    --accent:#4cc3b8; --on-accent:#06201d; --baby:#f0a070;
+    --warn:#ff8f80; --cold-bg:#173247; --cold-ink:#a9d3f5; --done:#6b8284;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1819; --surface:#172325; --ink:#e6f0ee; --muted:#9bb1b2; --line:#2a3b3d; --box:#6b8789;
+  --accent:#4cc3b8; --on-accent:#06201d; --baby:#f0a070;
+  --warn:#ff8f80; --cold-bg:#173247; --cold-ink:#a9d3f5; --done:#6b8284;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.45;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 56px}
+
+header{padding:26px 0 6px}
+h1{margin:0;font-size:clamp(1.7rem,6.5vw,2.3rem);font-weight:700;letter-spacing:.03em;text-wrap:balance}
+.sub{margin:6px 0 0;color:var(--muted);font-size:.92rem}
+.trip{display:none;margin:4px 0 0;font-weight:500}
+
+.controls{padding:14px 0 14px}
+.seg{display:flex;border:1.5px solid var(--accent);border-radius:999px;overflow:hidden;background:var(--surface);max-width:360px}
+.seg button{flex:1;border:0;background:transparent;padding:9px 16px;min-height:46px;cursor:pointer;color:var(--accent);font-weight:700}
+.seg button[aria-checked="true"]{background:var(--accent);color:var(--on-accent)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.sticky{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:10px}
+.progress{padding:10px 0 8px;display:flex;align-items:center;gap:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}
+.tab{flex:none;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:0 12px;min-height:38px;cursor:pointer;font-weight:500;white-space:nowrap}
+.tab .cnt{margin-left:6px;font-size:.78rem;font-variant-numeric:tabular-nums;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.tab[aria-selected="true"] .cnt{color:var(--on-accent);opacity:.85}
+.card[hidden]{display:none}
+.bar{flex:1;height:10px;border-radius:999px;background:var(--line);overflow:hidden}
+.fill{height:100%;width:0;background:var(--accent);border-radius:999px;transition:width .25s ease}
+.num{font-variant-numeric:tabular-nums;font-weight:700;min-width:5.2em;text-align:right}
+.msg{color:var(--accent);font-weight:700;font-size:.9rem;margin:0;min-height:1.2em}
+.reset{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;min-height:36px;cursor:pointer;color:var(--muted);font-size:.85rem;white-space:nowrap}
+.reset.confirm{border-color:#c0392b;color:#c0392b;font-weight:700}
+
+.card{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--g,var(--accent));border-radius:14px;margin:0 0 14px;overflow:hidden}
+.card[data-g="baby"]{--g:var(--baby)}
+.card-h{display:flex;align-items:center;gap:10px;padding:13px 14px 9px}
+.card-h h2{margin:0;font-size:1.08rem;font-weight:700;flex:1;text-wrap:balance}
+.count{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.85rem}
+.card.complete .count{color:var(--accent);font-weight:700}
+ul{list-style:none;margin:0;padding:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
+.item{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+.item:nth-child(odd){border-right:1px solid var(--line)}
+.row{flex:1;min-width:0;display:flex;align-items:flex-start;gap:9px;padding:11px 10px;min-height:48px;cursor:pointer;position:relative}
+.row input{position:absolute;opacity:0;width:22px;height:22px;margin:0;left:10px;top:12px}
+.box{flex:none;width:22px;height:22px;border:2px solid var(--box);border-radius:6px;margin-top:1px;position:relative;background:var(--surface)}
+.row input:checked + .box{background:var(--accent);border-color:var(--accent)}
+.row input:checked + .box::after{content:"";position:absolute;left:6px;top:1px;width:6px;height:12px;border:solid var(--on-accent);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.row input:focus-visible + .box{outline:3px solid var(--accent);outline-offset:2px}
+.txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.t{font-size:.97rem;overflow-wrap:anywhere}
+.note{font-size:.78rem;color:var(--muted);margin-top:1px;overflow-wrap:anywhere}
+.pill{display:inline-block;vertical-align:1px;margin-left:5px;font-size:.68rem;font-weight:700;border-radius:5px;padding:0 5px;white-space:nowrap}
+.t.warn{color:var(--warn);font-weight:700}
+.pill.cold{background:var(--cold-bg);color:var(--cold-ink)}
+.item.done .t{text-decoration:line-through;color:var(--done)}
+.item.done .note{color:var(--done)}
+.item.done .pill{opacity:.5}
+.del{flex:none;width:44px;border:0;border-left:1px solid var(--line);background:transparent;color:var(--muted);font-size:1.3rem;cursor:pointer}
+
+.add{display:flex;gap:8px;padding:12px 14px 14px}
+.add input{flex:1;min-width:0;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg)}
+.add button{min-height:44px;border:0;border-radius:10px;background:var(--accent);color:var(--on-accent);padding:0 18px;font-weight:700;cursor:pointer}
+
+.hint{color:var(--muted);font-size:.84rem;margin:20px 0 0}
+.hint p{margin:0 0 6px}
+
+@media (prefers-reduced-motion: reduce){.fill{transition:none}}
+
+@media print{
+  :root,:root[data-theme="dark"],:root:not([data-theme="light"]){
+    --bg:#fff; --surface:#fff; --ink:#000; --muted:#444; --line:#bbb; --box:#555;
+    --accent:#000; --on-accent:#fff; --baby:#000;
+    --warn:#000; --cold-bg:#eee; --cold-ink:#000; --done:#777; color-scheme:light;
+  }
+  @page{size:A4;margin:10mm}
+  body{font-size:10pt;background:#fff}
+  .wrap{max-width:none;padding:0}
+  header{padding:0 0 4px}
+  h1{font-size:17pt}
+  .sub{font-size:9pt}
+  .trip{display:block;font-size:10pt}
+  .controls,.sticky,.msg,.hint,.add,.del{display:none !important}
+  .card[hidden]{display:block}
+  .card{break-inside:avoid;margin:0 0 7px;border-radius:6px}
+  .card-h{padding:5px 10px 3px}
+  .card-h h2{font-size:10.5pt}
+  .row{padding:3px 8px;min-height:0;gap:7px}
+  .row input{left:8px;top:4px}
+  .box{width:13px;height:13px;border-width:1.5px;border-radius:3px}
+  .t{font-size:9.5pt}
+  .note{font-size:7.5pt}
+  .pill{font-size:7pt;padding:0 4px}
+  .item.done .t{text-decoration:none;color:#000}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>旅行懶人包</h1>
+    <p class="sub">出發前逐項打勾。紅色粗體是最重要、最不能忘的項目。</p>
+    <p class="trip" id="trip"></p>
+  </header>
+
+  <div class="controls">
+    <div class="seg" role="radiogroup" aria-label="旅遊類型">
+      <button type="button" id="m-dom" role="radio" aria-checked="true">國內旅遊</button>
+      <button type="button" id="m-intl" role="radio" aria-checked="false">國外旅遊</button>
+    </div>
+  </div>
+
+  <div class="sticky">
+    <div class="progress" role="status" aria-live="polite">
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <span class="num" id="num">0 / 0</span>
+      <button type="button" class="reset" id="reset">全部重置</button>
+    </div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="分類"></div>
+  </div>
+  <p class="msg" id="msg"></p>
+
+  <main id="list"></main>
+
+  <div class="hint">
+    <p>加到手機主畫面：iPhone 在 Safari 按「分享」再選「加入主畫面」，Android 在 Chrome 選單選「加到主畫面」。</p>
+    <p>列印：用電腦瀏覽器開啟後按 Ctrl+P（Mac 為 Cmd+P），印前先選好國內或國外。</p>
+    <p>勾選記錄與自訂項目只存在這支手機的瀏覽器裡，換裝置需重新勾選。藥品劑量請依醫師或藥師指示。</p>
+  </div>
+</div>
+
+<script>
+/* item = [id, text, note, flags]; flags: d = domestic only, i = international only, c = cold-region item, ! = easy to forget */
+const SECTIONS = [
+  {id:'docs', short:'證件物品', title:'1. 重要證件及物品', items:[
+    ['passport','護照','效期需 6 個月以上','i!'],
+    ['passport-copy','護照影本與電子檔','','i'],
+    ['photo','大頭照 2 張','簽證或補辦證件備用','i'],
+    ['id','身分證、健保卡','','!'],
+    ['license','駕照','自駕才需要',''],
+    ['wallet','錢包','','!'],
+    ['cash','現金、零錢','','d'],
+    ['fx','外幣現金','','i!'],
+    ['card','信用卡、金融卡','',''],
+    ['transit','悠遊卡、交通票卡','','i'],
+    ['ticket-i','機票、電子登機證','','i'],
+    ['booking-i','訂房確認、行程資料','','i'],
+    ['insurance','旅遊保險資料','','i'],
+    ['esim','網卡或 eSIM','','i!'],
+    ['phone','手機','','!'],
+    ['charger','充電器、充電線','','!'],
+    ['powerbank','行動電源','',''],
+    ['earphone','耳機','',''],
+    ['key','家裡鑰匙、門禁卡','','!']
+  ]},
+  {id:'life', short:'生活用品', title:'2. 生活用品', items:[
+    ['meds','個人常備藥','甲狀腺素、退燒藥','!'],
+    ['mask','口罩','',''],
+    ['face-machine','洗臉機','',''],
+    ['nose','洗鼻器','',''],
+    ['razor','刮鬍刀','',''],
+    ['scissors-d','剪刀','','d'],
+    ['scissors-i','剪刀','搭機要放託運行李','i'],
+    ['comb','梳子','',''],
+    ['outfit','外出衣物','',''],
+    ['jacket','薄外套','冷氣房、夜間較冷',''],
+    ['pajama','睡衣','',''],
+    ['underwear','內衣褲','',''],
+    ['paper-underwear','紙內褲','','i'],
+    ['socks','襪子','',''],
+    ['sunglasses','太陽眼鏡','',''],
+    ['hat','防曬帽','',''],
+    ['contacts','隱形眼鏡','記得帶備用眼鏡','!'],
+    ['earplug','耳塞','',''],
+    ['eyemask','眼罩','',''],
+    ['laundry','髒衣服收納袋','',''],
+    ['swim','泳衣、泳帽','視行程',''],
+    ['heattech','發熱衣','','ci'],
+    ['coat','厚外套、羽絨衣','','ci'],
+    ['scarf','圍巾','','ci'],
+    ['gloves','手套','','ci'],
+    ['beanie','毛帽','','ci'],
+    ['thermal-socks','保暖襪','','ci'],
+    ['warmer','暖暖包','','ci']
+  ]},
+  {id:'hygiene', short:'清潔衛生', title:'3. 清潔及衛生用品', items:[
+    ['toothbrush','牙刷','','!'],
+    ['toothpaste','牙膏','',''],
+    ['floss','牙線、漱口水','',''],
+    ['cleanser','洗面乳','',''],
+    ['makeup-remover','卸妝水','',''],
+    ['cotton','卸妝棉','',''],
+    ['skincare','保養品','',''],
+    ['lotion','乳液、護手霜','',''],
+    ['conditioner','護髮乳','',''],
+    ['hair-growth','生髮液','',''],
+    ['shampoo','洗髮精、沐浴乳','旅館沒提供時帶',''],
+    ['wet-wipe','濕紙巾','',''],
+    ['alcohol-wipe','酒精濕紙巾','',''],
+    ['alcohol','酒精','',''],
+    ['tissue','衛生紙、面紙','',''],
+    ['sunscreen','防曬乳','',''],
+    ['lipbalm','護唇膏','',''],
+    ['swab','棉花棒','',''],
+    ['hairtie','髮圈、髮夾','',''],
+    ['period','生理用品','','']
+  ]},
+  {id:'other', short:'其他物品', title:'4. 其他物品', items:[
+    ['pen','筆','填表單用','i'],
+    ['trash-bag','垃圾袋','',''],
+    ['plastic-bag','塑膠袋','',''],
+    ['umbrella','雨傘','',''],
+    ['shopping-bag','購物袋','','i'],
+    ['drink-bag','飲料袋','',''],
+    ['adapter','萬國插頭','','i!']
+  ]},
+  {id:'baby', g:'baby', short:'寶寶用品', title:'5. 寶寶用品', items:[
+    ['b-card','寶寶健保卡','','!'],
+    ['b-pp','寶寶護照','效期與姓名拼音要和機票一致','i!'],
+    ['b-proof','寶寶出生日期證明','2 歲以下購票時依航空公司規定可能要出示','i'],
+    ['diaper','尿布','每天約 8–10 片，另加 3 片備用','!'],
+    ['wet','純水濕紙巾','',''],
+    ['bib','口水兜','',''],
+    ['cloth','兩用巾','',''],
+    ['cream','屁屁膏、乳液','',''],
+    ['pad','隨身尿布墊','',''],
+    ['bag','防臭袋','',''],
+    ['b-out','外出衣物','',''],
+    ['b-spare','備用衣物','長袖 + 短袖各 1 套','!'],
+    ['b-sock','襪子、帽子','',''],
+    ['bath','寶寶沐浴乳','',''],
+    ['b-shampoo','寶寶洗髮精','',''],
+    ['b-towel','寶寶浴巾、毛巾','',''],
+    ['nail','寶寶指甲剪、牙刷','',''],
+    ['bottle','奶瓶','',''],
+    ['flask','水壺、吸管杯','',''],
+    ['milk','奶粉','先分裝成每餐份量','!'],
+    ['food','副食品','多備一餐的量','!'],
+    ['cutlery','餐具：湯匙、碗','',''],
+    ['snack','零食、米餅','',''],
+    ['soothe','奶嘴 2 個','','!'],
+    ['toy','小玩具、繪本','',''],
+    ['blanket','防踢被、被子','',''],
+    ['b-med','體溫計','','!'],
+    ['b-meds','寶寶常備藥','退燒藥水、咳嗽藥水、鼻涕藥水','!'],
+    ['bug','寶寶防蚊液、防曬乳','',''],
+    ['stroller','推車或揹巾','','!'],
+    ['b-carry','手提行李備一套寶寶衣物與尿布','託運行李可能延遲','i!'],
+    ['b-warm','保暖連身衣、帽子','','c']
+  ]}
+];
+const KEY = 'travel-pack-v1';
+const $ = id => document.getElementById(id);
+let state = {checks:{}, mode:'dom', tab:'docs', custom:[]};
+let resetTimer = null;
+
+function el(tag, cls, text){
+  const e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(text != null) e.textContent = text;
+  return e;
+}
+function parse(a){
+  const f = a[3] || '';
+  return {id:a[0], text:a[1], note:a[2], d:f.includes('d'), i:f.includes('i'), cold:f.includes('c'), warn:f.includes('!')};
+}
+function visible(it){
+  if(it.i) return state.mode === 'intl';
+  if(it.d) return state.mode === 'dom';
+  return true;
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+}
+
+function row(it, custom){
+  const li = el('li', 'item');
+  const lab = el('label', 'row');
+  const cb = el('input');
+  cb.type = 'checkbox';
+  cb.id = 'c-' + it.id;
+  cb.checked = !!state.checks[it.id];
+  cb.addEventListener('change', () => {
+    if(cb.checked) state.checks[it.id] = 1; else delete state.checks[it.id];
+    save(); update();
+  });
+  const tx = el('span', 'txt');
+  const t = el('span', 't', it.text);
+  if(it.warn) t.classList.add('warn');
+  if(it.cold) t.appendChild(el('span', 'pill cold', '寒冷地區'));
+  tx.appendChild(t);
+  if(it.note) tx.appendChild(el('span', 'note', it.note));
+  lab.append(cb, el('span', 'box'), tx);
+  li.appendChild(lab);
+  if(custom){
+    const d = el('button', 'del', '×');
+    d.type = 'button';
+    d.setAttribute('aria-label', '刪除 ' + it.text);
+    d.addEventListener('click', () => {
+      state.custom = state.custom.filter(c => c.id !== it.id);
+      delete state.checks[it.id];
+      save(); render();
+    });
+    li.appendChild(d);
+  }
+  return li;
+}
+
+function card(title, g, id){
+  const c = el('section', 'card');
+  if(g) c.dataset.g = g;
+  c.dataset.id = id;
+  const h = el('div', 'card-h');
+  h.append(el('h2', '', title), el('span', 'count'));
+  c.appendChild(h);
+  return c;
+}
+
+function render(){
+  const main = $('list');
+  main.textContent = '';
+  SECTIONS.forEach(sec => {
+    const items = sec.items.map(parse).filter(visible);
+    if(!items.length) return;
+    const c = card(sec.title, sec.g, sec.id);
+    const ul = el('ul', 'grid');
+    items.forEach(it => ul.appendChild(row(it, false)));
+    c.appendChild(ul);
+    main.appendChild(c);
+  });
+
+  const c = card('自訂項目', null, 'custom');
+  const ul = el('ul', 'grid');
+  state.custom.forEach(it => ul.appendChild(row(it, true)));
+  if(state.custom.length) c.appendChild(ul);
+  const add = el('div', 'add');
+  const inp = el('input');
+  inp.type = 'text'; inp.id = 'custom-input'; inp.maxLength = 60;
+  inp.placeholder = '例如：小風扇';
+  inp.setAttribute('aria-label', '新增自訂項目');
+  const btn = el('button', '', '新增');
+  btn.type = 'button';
+  const addItem = () => {
+    const v = inp.value.trim();
+    if(!v) return;
+    state.custom.push({id:'x' + Date.now().toString(36), text:v});
+    save(); render();
+    const again = $('custom-input'); if(again) again.focus();
+  };
+  btn.addEventListener('click', addItem);
+  inp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); addItem(); } });
+  add.append(inp, btn);
+  c.appendChild(add);
+  main.appendChild(c);
+
+  buildTabs();
+  syncControls();
+  update();
+  applyTab();
+}
+
+function tabList(){
+  return [['all','全部']].concat(SECTIONS.map(s => [s.id, s.short]), [['custom','自訂']]);
+}
+function buildTabs(){
+  const box = $('tabs');
+  box.textContent = '';
+  tabList().forEach(([id, label]) => {
+    const b = el('button', 'tab');
+    b.type = 'button'; b.dataset.id = id;
+    b.setAttribute('role', 'tab');
+    b.append(document.createTextNode(label), el('span', 'cnt'));
+    b.addEventListener('click', () => {
+      state.tab = id; save(); applyTab(true);
+    });
+    box.appendChild(b);
+  });
+}
+function applyTab(jump){
+  if(!tabList().some(t => t[0] === state.tab)) state.tab = 'docs';
+  document.querySelectorAll('.card').forEach(c => { c.hidden = state.tab !== 'all' && c.dataset.id !== state.tab; });
+  document.querySelectorAll('.tab').forEach(b => {
+    const on = b.dataset.id === state.tab;
+    b.setAttribute('aria-selected', String(on));
+  });
+  if(jump) window.scrollTo(0, Math.max(0, $('list').offsetTop - $('tabs').closest('.sticky').offsetHeight - 8));
+}
+
+function update(){
+  let total = 0, done = 0;
+  document.querySelectorAll('.card').forEach(c => {
+    const boxes = c.querySelectorAll('input[type="checkbox"]');
+    let d = 0;
+    boxes.forEach(b => {
+      if(b.checked) d++;
+      b.closest('.item').classList.toggle('done', b.checked);
+    });
+    c.querySelector('.count').textContent = boxes.length ? d + ' / ' + boxes.length : '';
+    c.classList.toggle('complete', boxes.length > 0 && d === boxes.length);
+    const tc = document.querySelector('.tab[data-id="' + c.dataset.id + '"] .cnt');
+    if(tc) tc.textContent = boxes.length ? d + '/' + boxes.length : '';
+    total += boxes.length; done += d;
+  });
+  const ta = document.querySelector('.tab[data-id="all"] .cnt');
+  if(ta) ta.textContent = done + '/' + total;
+  $('num').textContent = done + ' / ' + total;
+  $('fill').style.width = (total ? done / total * 100 : 0) + '%';
+  $('msg').textContent = total && done === total ? '都備齊了，可以出發。' : '';
+}
+
+function syncControls(){
+  $('m-dom').setAttribute('aria-checked', String(state.mode === 'dom'));
+  $('m-intl').setAttribute('aria-checked', String(state.mode === 'intl'));
+  $('trip').textContent = '行程：' + (state.mode === 'intl' ? '國外旅遊' : '國內旅遊');
+}
+
+$('m-dom').addEventListener('click', () => { state.mode = 'dom'; save(); render(); });
+$('m-intl').addEventListener('click', () => { state.mode = 'intl'; save(); render(); });
+$('reset').addEventListener('click', () => {
+  const b = $('reset');
+  if(!b.classList.contains('confirm')){
+    b.classList.add('confirm'); b.textContent = '確定重置？';
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => { b.classList.remove('confirm'); b.textContent = '全部重置'; }, 3000);
+    return;
+  }
+  clearTimeout(resetTimer);
+  b.classList.remove('confirm'); b.textContent = '全部重置';
+  state.checks = {};
+  save(); render();
+});
+
+function apply(src){
+  src = src || {};
+  state = {
+    checks: src.checks || {},
+    mode: src.mode === 'intl' ? 'intl' : 'dom',
+    tab: typeof src.tab === 'string' ? src.tab : 'docs',
+    custom: Array.isArray(src.custom) ? src.custom : []
+  };
+  render();
+}
+function boot(){
+  let saved = {};
+  try{ saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }catch(e){}
+  apply(saved);   /* always draw first, so the page never depends on the hot-reload hook */
+  try{
+    const hot = window.claude && window.claude.hot;
+    if(hot){
+      if(hot.snapshot) hot.snapshot(() => state);
+      if(hot.ready) hot.ready(d => { if(d && d.checks && !Object.keys(state.checks).length) apply(d); });
+    }
+  }catch(e){}
+}
+try{
+  boot();
+}catch(e){
+  const p = document.createElement('p');
+  p.textContent = '頁面載入失敗：' + e.message;
+  document.querySelector('.wrap').appendChild(p);
+}
+</script>
+</body>
+</html>
